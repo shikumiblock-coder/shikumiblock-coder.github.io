@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>学生バイトの「年収の壁」計算</title>
+<meta name="description" content="学生バイトの「年収の壁」を計算します。今年あといくら働けるか、超えるとだれの何が変わるかの目安が分かります。登録なし。">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1>学生バイトの「年収の壁」計算</h1>
+  <p class="lead">今年あといくら働けるか、超えるとだれの何が変わるかを計算します。</p>
+  <p class="meta">2026年分・2027年分に対応/最終確認日 <span id="checked-date"></span>/登録なし・入力はこの端末の外に送りません</p>
+</header>
+
+<main>
+<noscript><p class="err">このツールは JavaScript を使います。ブラウザの設定で有効にしてください。</p></noscript>
+
+<section aria-labelledby="h-input">
+  <h2 id="h-input">入力</h2>
+
+  <fieldset class="field">
+    <legend>対象の年(給料が支払われる年)</legend>
+    <div class="segments">
+      <label><input type="radio" name="year" value="2026"><span>2026年分</span></label>
+      <label><input type="radio" name="year" value="2027"><span>2027年分</span></label>
+    </div>
+  </fieldset>
+
+  <fieldset class="field" aria-describedby="age-line err-birth">
+    <legend>生年月日</legend>
+    <div class="birth">
+      <label><span>年</span><select id="by" aria-describedby="err-birth"><option value="">--</option></select></label>
+      <label><span>月</span><select id="bm" aria-describedby="err-birth"><option value="">--</option></select></label>
+      <label><span>日</span><select id="bd" aria-describedby="err-birth"><option value="">--</option></select></label>
+    </div>
+    <p class="echo" id="age-line"></p>
+    <p class="err" id="err-birth"></p>
+  </fieldset>
+
+  <div class="field">
+    <label for="studentType">学生の区分</label>
+    <select id="studentType" aria-describedby="err-studentType">
+      <option value="daytime">昼間の学生</option>
+      <option value="night">夜間・定時制・通信の学生</option>
+      <option value="leave">休学中</option>
+      <option value="none">学生ではない</option>
+    </select>
+    <p class="err" id="err-studentType"></p>
+  </div>
+
+  <div class="field">
+    <label for="salary">給与の合計(この1年分・円)</label>
+    <p class="hint" id="hint-salary">税や保険が引かれる前の額。掛け持ちは合計。交通費は入れません。見込みでもかまいません。「120万」とも書けます。</p>
+    <input id="salary" type="text" autocomplete="off" aria-describedby="hint-salary echo-salary err-salary">
+    <p class="echo" id="echo-salary"></p>
+    <p class="err" id="err-salary"></p>
+  </div>
+
+  <div class="field">
+    <label for="commute">交通費(この1年分・円)</label>
+    <p class="hint" id="hint-commute">税金では数えず、健康保険では数えます。なければ空のままで。</p>
+    <input id="commute" type="text" autocomplete="off" aria-describedby="hint-commute echo-commute err-commute">
+    <p class="echo" id="echo-commute"></p>
+    <p class="err" id="err-commute"></p>
+  </div>
+
+  <div class="field">
+    <label for="wage">時給(入れなくてもよい・円)</label>
+    <p class="hint" id="hint-wage">入れると「あと約何時間」も出ます。</p>
+    <input id="wage" type="text" inputmode="numeric" autocomplete="off" aria-describedby="hint-wage err-hourlyWage">
+    <p class="err" id="err-hourlyWage"></p>
+  </div>
+
+  <details class="more" id="more">
+    <summary>くわしい設定(入れなくても計算できます)</summary>
+
+    <div class="field">
+      <label for="grade">住んでいる所の級地</label>
+      <p class="hint" id="hint-grade">住民税がかかり始める金額は地域で3段階あります。都市部は1級地が多いです。市区町村のページで確かめられます。</p>
+      <select id="grade" aria-describedby="hint-grade">
+        <option value="unknown">分からない(1級地で計算)</option>
+        <option value="1">1級地</option>
+        <option value="2">2級地</option>
+        <option value="3">3級地</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label class="check"><input type="checkbox" id="designated" aria-describedby="hint-designated"><span>政令指定都市に住んでいる</span></label>
+      <p class="hint" id="hint-designated">横浜市・大阪市・名古屋市・札幌市・福岡市などの大きな市。住民税の端数が少し変わります。</p>
+    </div>
+
+    <div class="field">
+      <label for="hours">週に働く時間</label>
+      <p class="hint" id="hint-hours">勤め先の社会保険に自分で入るかの判定に使います。いちばん長い勤め先の時間を入れます。</p>
+      <input id="hours" type="text" inputmode="decimal" autocomplete="off" aria-describedby="hint-hours err-weeklyHours">
+      <p class="err" id="err-weeklyHours"></p>
+    </div>
+
+    <div class="field">
+      <label for="size">勤め先の人数</label>
+      <p class="hint" id="hint-size">その会社で厚生年金(会社で入る年金)に入っている人の数。分からなければ勤め先に聞きます。</p>
+      <select id="size" aria-describedby="hint-size">
+        <option value="">分からない</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="bracket">親の所得税の税率</label>
+      <p class="hint" id="hint-bracket">親の税金が増える額の目安に使います。「課税される所得」は、親の源泉徴収票の「給与所得控除後の金額」から「所得控除の額の合計額」を引いた額です。年収は、給与だけで子が1人の場合のおよそです。区切りの近くでは実際の増え方がもっと大きくなることがあります。</p>
+      <select id="bracket" aria-describedby="hint-bracket">
+        <option value="">選ばない</option>
+      </select>
+    </div>
+  </details>
+
+  <p class="saved">入力はこの端末に保存され、次に開くと戻ります。共有の端末では使った後に消してください。</p>
+  <button type="button" id="clear" class="sub-button">入力を消す</button>
+</section>
+
+<section aria-labelledby="h-result">
+  <h2 id="h-result">結果</h2>
+  <p class="empty" id="empty"></p>
+  <p class="visually-hidden" role="status" id="live"></p>
+  <p class="visually-hidden" aria-live="polite" id="err-live"></p>
+  <div id="results" hidden>
+    <ul class="meters" id="meters" role="list"></ul>
+
+    <h3>壁の一覧(金額の低い順)</h3>
+    <p class="hint">金額は給与の合計です。健康保険だけは交通費を足した今後1年の見込みです。</p>
+    <ol class="walls" id="walls" role="list"></ol>
+    <details class="more" id="walls-more">
+      <summary>親の控除が少しずつ減る段を見る</summary>
+      <ol class="walls" id="walls-minor" role="list"></ol>
+    </details>
+
+    <div id="details"></div>
+
+    <h3>気をつけること</h3>
+    <ul class="notes" id="notes"></ul>
+
+    <div class="share">
+      <button type="button" id="copy">親や店長に送る文をコピー</button>
+      <p role="status" id="copy-status"></p>
+      <label for="share-text" class="visually-hidden">コピーする文</label>
+      <textarea id="share-text" rows="10" readonly hidden></textarea>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-faq">
+  <h2 id="h-faq">よくある疑問</h2>
+  <div id="faq"></div>
+  <h3>くわしい解説</h3>
+  <ul class="guides">
+    <li><a href="guide/itsu.html">いつの分の給料を数える?</a></li>
+    <li><a href="guide/koutsuuhi.html">交通費は入れる?</a></li>
+    <li><a href="guide/150man-130man.html">「150万円まで」と「130万円まで」、どっち?</a></li>
+    <li><a href="guide/kakemochi.html">掛け持ちの数え方と、引かれた所得税の戻し方</a></li>
+    <li><a href="guide/koeta.html">うっかり超えたらどうなる?</a></li>
+    <li><a href="guide/kinrou-gakusei.html">勤労学生控除って何?</a></li>
+  </ul>
+</section>
+
+<section aria-labelledby="h-source">
+  <h2 id="h-source">根拠の一覧</h2>
+  <details class="more">
+    <summary>使っている数字と出典を見る(<span id="source-year"></span>年分)</summary>
+    <p class="hint">公式の資料と照合できていない数字がある時は「未確認」の印を付けます。</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="根拠の表">
+      <table>
+        <thead><tr><th scope="col">項目と数字</th><th scope="col">出典と確認日</th></tr></thead>
+        <tbody id="sources"></tbody>
+      </table>
+    </div>
+  </details>
+</section>
+
+<section aria-labelledby="h-caution">
+  <h2 id="h-caution">注意書き</h2>
+  <ul class="notes">
+    <li>これは入力した条件にもとづく目安です。個別の税の相談や、正式な判断ではありません。</li>
+    <li>最後は税務署・市区町村・勤め先・親の健康保険に確かめてください。</li>
+    <li>制度は変わることがあります。最終確認日より後の変更は入っていないことがあります。</li>
+    <li>入力した内容は、この端末の中だけで計算・保存します。外へは送りません。アクセス解析と広告は使っていません。</li>
+    <li>配偶者・60歳以上・障害のある人の健康保険の基準は扱っていません。</li>
+    <li>公開先のサーバーには接続の記録(IPアドレスなど)が残ることがあります。</li>
+    <li>運営:しくみブロック(個人が運営しています)。くわしくは <a href="about.html">このサイトについて</a></li>
+  </ul>
+</section>
+</main>
+</body>
+</html>
